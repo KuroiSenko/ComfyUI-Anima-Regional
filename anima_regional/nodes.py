@@ -7,6 +7,7 @@ import logging
 import torch
 import torch.nn.functional as F
 
+from .compat import native_forward
 from .conditioning import encode_prompt, extract_conditioning
 from .masks import build_raw_region_weights, build_region_weights
 from .runtime import (
@@ -663,7 +664,7 @@ class AnimaRegionalApply:
             patched.add_object_patch(
                 f"diffusion_model.blocks.{index}.cross_attn.forward",
                 make_cross_attention_patch(
-                    cross_attn.forward,
+                    native_forward(cross_attn),
                     cross_attn,
                     state,
                     index,
@@ -681,7 +682,7 @@ class AnimaRegionalApply:
             patched.add_object_patch(
                 f"diffusion_model.blocks.{index}.self_attn.forward",
                 make_self_attention_patch(
-                    self_attn.forward,
+                    native_forward(self_attn),
                     self_attn,
                     state,
                     index,

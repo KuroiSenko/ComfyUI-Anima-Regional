@@ -810,7 +810,7 @@ class V2RegionalForwardPatch:
 def apply_v2_regional(model, regional_pack, blend_mode, advanced_options=None):
     """Patch all requested blocks while composing only the approved Anchor-Q API."""
     try:
-        from ..compat import resolve_regional_inner_forward
+        from ..compat import native_forward, resolve_regional_inner_forward
     except ImportError as exc:
         raise _error("routing compatibility helper is unavailable") from exc
     diffusion_model = get_diffusion_model(model)
@@ -1069,7 +1069,7 @@ def apply_v2_regional(model, regional_pack, blend_mode, advanced_options=None):
     patched.set_model_unet_function_wrapper(make_runtime_capture(state, previous_wrapper))
     for index in range(start_block, end_block + 1):
         path = f"diffusion_model.blocks.{index}.cross_attn.forward"
-        inner, kind = resolve_regional_inner_forward(existing_patches, path, diffusion_model.blocks[index].cross_attn.forward)
+        inner, kind = resolve_regional_inner_forward(existing_patches, path, native_forward(diffusion_model.blocks[index].cross_attn))
         router = V2RegionalCrossAttention(inner, state, index)
         patch = V2RegionalForwardPatch(router)
         patch._anima_regional_inner_attention_kind = kind

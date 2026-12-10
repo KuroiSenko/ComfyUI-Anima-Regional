@@ -343,6 +343,20 @@ class TestNodes(unittest.TestCase):
         self.assertEqual(len(negative), 1)
         self.assertIn("2 regions", status)
 
+    def test_apply_never_wraps_a_router_left_on_the_module(self):
+        # ComfyUI leaves the previous graph's patches installed on a loaded model
+        model = FakeModel()
+        chain = AnimaRegionalCharacterBox().append(
+            "character", 0.5, 0.5, 0.5, 0.8, 0.04, 1.0, 0
+        )[0]
+        path = "diffusion_model.blocks.0.cross_attn.forward"
+        first = AnimaRegionalApply().apply(model, FakeClip(), chain, "scene", "", True, None)[0]
+        model.diffusion_model.blocks[0].cross_attn.forward = first.object_patches[path]
+        second = AnimaRegionalApply().apply(model, FakeClip(), chain, "scene", "", True, None)[0]
+        inner = second.object_patches[path].original_forward
+        self.assertFalse(getattr(inner, "_anima_regional_cross_attn_patch", False))
+        self.assertIs(inner.__func__, type(model.diffusion_model.blocks[0].cross_attn).forward)
+
     def test_cross_attention_conflict_is_rejected(self):
         model = FakeModel()
         model.object_patches["diffusion_model.blocks.0.cross_attn.forward"] = object()

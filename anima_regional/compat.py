@@ -6,10 +6,22 @@ only the public marker carried by the post-Adapter Anchor-Q callable.
 
 from __future__ import annotations
 
+import types
+
 
 _ADAPTER_ANCHOR_Q_MARKER = "_anima_adapter_anchor_q_forward_patch"
 _REGIONAL_MARKER = "_anima_regional_cross_attn_patch"
 _ARTIST_CROSS_ATTN_MARKER = "_anima_artist_mixer_forward_patch"
+
+
+def native_forward(module):
+    """The module class's own forward, bound to the module.
+
+    ComfyUI keeps a loaded model patched between prompts, so a router from an
+    earlier graph can still sit on the instance when Apply runs. Wrapping that
+    instance attribute nests the old router (with its regions) under the new one.
+    """
+    return types.MethodType(type(module).forward, module)
 
 
 def _patch_error(patch_path: str, reason: str) -> ValueError:
