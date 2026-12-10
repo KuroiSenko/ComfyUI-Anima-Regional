@@ -872,6 +872,24 @@ class TestV2MasksAndApply(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown cross-attention"):
             AnimaRegionalApplyV2().apply(model, pack, True, "replace")
 
+    def test_apply_never_wraps_a_router_left_on_the_module(self):
+        # ComfyUI leaves the previous graph's patches installed on a loaded model
+        alice = character("alice", "Alice")
+        pack = AnimaRegionalPromptPackV2().pack(
+            FakeClip(), layout([alice], [region("r1", "alice", 0.0, 1.0)]), "", ""
+        )[0]
+        model = FakeModel()
+        path = "diffusion_model.blocks.0.cross_attn.forward"
+        first = AnimaRegionalApplyV2().apply(model, pack, True, "replace")[0]
+        model.diffusion_model.blocks[0].cross_attn.forward = first.object_patches[path]
+        second = AnimaRegionalApplyV2().apply(model, pack, True, "replace")[0]
+        patch = second.object_patches[path]
+        self.assertFalse(getattr(patch.original_forward, "_anima_regional_cross_attn_patch", False))
+        self.assertIs(
+            patch.original_forward.__func__,
+            type(model.diffusion_model.blocks[0].cross_attn).forward,
+        )
+
     def test_apply_registers_character_level_router(self):
         alice = character("alice", "Alice")
         region = {"uuid": "r1", "character_uuid": "alice", "type": "body_region", "geometry": "box", "x": 0, "y": 0, "width": 1, "height": 1, "feather": 0, "enabled": True}
